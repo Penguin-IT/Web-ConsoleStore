@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -24,17 +25,20 @@ public class ProductManagementService {
     private final LoaiSanPhamRepository categories;
     private final NenTangRepository platforms;
     private final TaiKhoanRepository accounts;
+    private final ProductImageStorage images;
 
     public ProductManagementService(
             SanPhamRepository products,
             LoaiSanPhamRepository categories,
             NenTangRepository platforms,
-            TaiKhoanRepository accounts
+            TaiKhoanRepository accounts,
+            ProductImageStorage images
     ) {
         this.products = products;
         this.categories = categories;
         this.platforms = platforms;
         this.accounts = accounts;
+        this.images = images;
     }
 
     public record ProductRow(
@@ -113,9 +117,9 @@ public class ProductManagementService {
                     .and(Sort.by("maSP"));
             case "price-asc" -> Sort.by("giaBan").ascending()
                     .and(Sort.by("maSP"));
-            case "price-desc" -> Sort.by("giaBan").descending()
+            case "price-desc" -> Sort.by("giaBan").ascending()
                     .and(Sort.by("maSP"));
-            default -> Sort.by("maSP").descending();
+            default -> Sort.by("maSP").ascending();
         };
 
         return products.findAll(
@@ -148,6 +152,13 @@ public class ProductManagementService {
                 .orElseThrow(this::notFound);
 
         return ProductForm.from(product);
+    }
+
+    public String previewImage(String username, Long id) {
+        admin(username);
+        return CatalogService.imagePath(products.findByMaSPAndDeletedFalse(id)
+                .map(SanPham::getHinhAnh)
+                .orElse(null));
     }
 
     public List<Option> categoryOptions(String username) {
@@ -200,10 +211,12 @@ public class ProductManagementService {
             String username,
             Long id,
             ProductForm form,
-            BindingResult errors
+            BindingResult errors,
+            MultipartFile imageFile
     ) {
         admin(username);
 
+        boolean hasNewImage = imageFile != null && !imageFile.isEmpty();
         validate(form, errors);
 
         if (errors.hasErrors()) {
@@ -332,12 +345,16 @@ public class ProductManagementService {
             return null;
         }
 
+        String imagePath = hasNewImage
+                ? images.save(imageFile)
+                : (current == null ? null : current.getHinhAnh());
+
         if (current == null) {
             current = new SanPham(
                     clean(form.name()),
                     nullable(form.description()),
                     form.price(),
-                    nullable(form.image()),
+                    imagePath,
                     form.condition(),
                     form.baseProductId(),
                     category,
@@ -348,7 +365,7 @@ public class ProductManagementService {
                     clean(form.name()),
                     nullable(form.description()),
                     form.price(),
-                    nullable(form.image()),
+                    imagePath,
                     form.condition(),
                     form.baseProductId(),
                     category,
@@ -632,17 +649,6 @@ public class ProductManagementService {
                     "price",
                     "price.invalid",
                     "Giá bán phải là số nguyên dương, tối đa 18 chữ số."
-            );
-        }
-
-        String image = clean(form.image());
-
-        if (!image.isBlank()
-                && !image.matches("SP[1-9][0-9]*\\.jpg")) {
-            errors.rejectValue(
-                    "image",
-                    "image.invalid",
-                    "Tên ảnh phải có dạng SP1.jpg, SP2.jpg..."
             );
         }
 

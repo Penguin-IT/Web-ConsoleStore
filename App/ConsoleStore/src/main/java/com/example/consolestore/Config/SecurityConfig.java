@@ -102,13 +102,14 @@ public class SecurityConfig {
 
         http.authenticationProvider(authenticationProvider);
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/sandbox/**"));
-
+        http.csrf(csrf -> csrf.ignoringRequestMatchers("/sandbox/**", "/ai/chat"));
         http.authorizeHttpRequests(authorize -> authorize
 
                 // Cho phép xử lý lỗi và chuyển tiếp
                 .dispatcherTypeMatchers(
                         DispatcherType.ERROR,
-                        DispatcherType.FORWARD
+                        DispatcherType.FORWARD,
+                        DispatcherType.ASYNC
                 ).permitAll()
 
                 // Tài nguyên công khai
@@ -128,7 +129,15 @@ public class SecurityConfig {
                         "/pages/register.html"
                 ).permitAll()
                 .requestMatchers("/sandbox/**").permitAll()
+                // VNPAY: return URL và IPN do VNPAY gọi (xác thực bằng chữ ký)
+                .requestMatchers("/vnpay/return", "/vnpay/ipn").permitAll()
+                .requestMatchers("/vnpay/pay/**").hasRole("KHACHHANG")
                 // Trang công khai
+                .requestMatchers(HttpMethod.GET, "/chat/config").permitAll()
+                .requestMatchers(HttpMethod.GET, "/ai/config").permitAll()
+                .requestMatchers(HttpMethod.POST, "/ai/chat").permitAll()
+                .requestMatchers("/chat/stream", "/chat/send")
+                .hasAnyRole("KHACHHANG", "ADMIN", "NHANVIEN", "BANHANG")
                 .requestMatchers(
                         HttpMethod.GET,
                         "/",
