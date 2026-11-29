@@ -484,7 +484,28 @@ BEGIN
     );
 END;
 GO
+IF OBJECT_ID(N'NhanMaySauBH', N'U') IS NULL
+BEGIN
+    CREATE TABLE NhanMaySauBH (
+        maBH BIGINT NOT NULL,
+        maNVGiao BIGINT NULL,
+        ngayGiao DATETIME NULL,
+        ngayKhNhan DATETIME NULL,
+        xacNhanKH BIT NOT NULL DEFAULT 0,
 
+        CONSTRAINT PK_NhanMaySauBH
+            PRIMARY KEY (maBH),
+
+        CONSTRAINT FK_NhanMaySauBH_PhieuBaoHanh
+            FOREIGN KEY (maBH)
+            REFERENCES PhieuBaoHanh(maBH),
+
+        CONSTRAINT FK_NhanMaySauBH_NhanVien
+            FOREIGN KEY (maNVGiao)
+            REFERENCES NhanVien(maNV)
+    );
+END;
+GO
 -- =========================================================
 -- 9. BIẾN ĐỘNG KHO VÀ LỊCH SỬ TÁCH MÃ
 -- =========================================================
@@ -3022,3 +3043,9 @@ GO
 --ORDER BY h.maHD DESC;
 --go
 --UPDATE HoaDon SET trangThai = N'HUY' WHERE maHD = 10051
+-- bosung trang thai da giao sản pham sau bao hanh
+ALTER TABLE PhieuBaoHanh
+ADD
+    NgayKhNhan DATETIME NULL,
+    NVGiaoMay BIGINT NULL,
+    XacNhanKH BIT NOT NULL DEFAULT 0;
