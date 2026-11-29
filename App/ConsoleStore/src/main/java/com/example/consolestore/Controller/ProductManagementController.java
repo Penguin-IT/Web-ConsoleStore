@@ -1,6 +1,7 @@
 package com.example.consolestore.Controller;
 
 import com.example.consolestore.DTO.ProductForm;
+import com.example.consolestore.Service.CatalogService;
 import com.example.consolestore.Service.ProductManagementService;
 
 import org.slf4j.Logger;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -95,6 +97,7 @@ public class ProductManagementController {
     public String create(
             @ModelAttribute("form") ProductForm form,
             BindingResult errors,
+            @RequestParam(name = "imageFile", required = false) MultipartFile imageFile,
             Principal principal,
             Model model,
             RedirectAttributes redirect
@@ -103,6 +106,7 @@ public class ProductManagementController {
                 null,
                 form,
                 errors,
+                imageFile,
                 principal,
                 model,
                 redirect
@@ -114,6 +118,7 @@ public class ProductManagementController {
             @PathVariable Long id,
             @ModelAttribute("form") ProductForm form,
             BindingResult errors,
+            @RequestParam(name = "imageFile", required = false) MultipartFile imageFile,
             Principal principal,
             Model model,
             RedirectAttributes redirect
@@ -122,6 +127,7 @@ public class ProductManagementController {
                 id,
                 form,
                 errors,
+                imageFile,
                 principal,
                 model,
                 redirect
@@ -254,18 +260,14 @@ public class ProductManagementController {
             Long id,
             ProductForm form,
             BindingResult errors,
+            MultipartFile imageFile,
             Principal principal,
             Model model,
             RedirectAttributes redirect
     ) {
         if (!errors.hasErrors()) {
             try {
-                Long savedId = service.save(
-                        principal.getName(),
-                        id,
-                        form,
-                        errors
-                );
+                Long savedId = service.save(principal.getName(), id, form, errors, imageFile);
 
                 if (!errors.hasErrors() && savedId != null) {
                     redirect.addFlashAttribute(
@@ -309,6 +311,11 @@ public class ProductManagementController {
     ) {
         model.addAttribute("productId", id);
         model.addAttribute("form", form);
+
+        String previewImage = id != null && errors != null
+                ? service.previewImage(username, id)
+                : CatalogService.imagePath(form.image());
+        model.addAttribute("previewImage", previewImage);
 
         model.addAttribute(
                 "categories",
