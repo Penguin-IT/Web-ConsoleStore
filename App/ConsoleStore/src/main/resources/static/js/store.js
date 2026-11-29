@@ -712,7 +712,8 @@
                     ['inventory', 'Tồn kho', '/inventory'],
                     ['purchases', 'Nhập hàng', '/purchases'],
                     ['trade-ins', 'Thu mua thiết bị cũ', '/trade-ins'],
-                    ['warranties', 'Bảo hành', '/warranties']
+                    ['warranties', 'Bảo hành', '/warranties'],
+                    ['warranty-handover', 'Giao máy sau bảo hành', '/bao-hanh/nhan-may']
                 ]
             },
             {

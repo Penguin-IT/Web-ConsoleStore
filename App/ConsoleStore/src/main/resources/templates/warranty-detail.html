@@ -28,7 +28,12 @@
 
     <div class="ui-page-heading">
         <h1 th:text="${'Phiếu bảo hành BH' + receipt.id}"></h1>
-        <a class="ui-btn" th:href="@{/warranties}">← Danh sách phiếu</a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="ui-btn ui-primary"
+               th:if="${receipt.status == 'HOAN_TAT'}"
+               th:href="@{/bao-hanh/nhan-may/{id}(id=${receipt.id})}">📦 Giao / xác nhận nhận máy</a>
+            <a class="ui-btn" th:href="@{/warranties}">← Danh sách phiếu</a>
+        </div>
     </div>
 
     <p class="ui-alert validation-summary" role="alert" th:if="${error}" th:text="${error}"></p>

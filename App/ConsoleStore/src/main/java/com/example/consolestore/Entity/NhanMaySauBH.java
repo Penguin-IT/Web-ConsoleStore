@@ -20,10 +20,10 @@ public class NhanMaySauBH {
     @JoinColumn(name = "maNVGiao")
     private NhanVien nhanVienGiao;
 
-    @Column(name = "ngayGiao")
+    @Column(name = "ngayGiao", columnDefinition = "datetime")
     private LocalDateTime ngayGiao;
 
-    @Column(name = "ngayKhNhan")
+    @Column(name = "ngayKhNhan", columnDefinition = "datetime")
     private LocalDateTime ngayKhNhan;
 
     @Column(name = "xacNhanKH", nullable = false)
@@ -33,17 +33,25 @@ public class NhanMaySauBH {
 
     public NhanMaySauBH(PhieuBaoHanh phieuBaoHanh) {
         this.phieuBaoHanh = phieuBaoHanh;
-        this.ngayGiao = LocalDateTime.now();
+        this.ngayGiao = null;
         this.xacNhanKH = false;
     }
 
     public void giaoMay(NhanVien nhanVienGiao) {
+        giaoMay(nhanVienGiao, null);
+    }
+
+    public void giaoMay(NhanVien nhanVienGiao, LocalDateTime thoiDiemGiao) {
         this.nhanVienGiao = nhanVienGiao;
-        this.ngayGiao = LocalDateTime.now();
+        this.ngayGiao = thoiDiemGiao != null ? thoiDiemGiao : LocalDateTime.now();
     }
 
     public void xacNhanNhanMay() {
-        this.ngayKhNhan = LocalDateTime.now();
+        xacNhanNhanMay(null);
+    }
+
+    public void xacNhanNhanMay(LocalDateTime thoiDiemNhan) {
+        this.ngayKhNhan = thoiDiemNhan != null ? thoiDiemNhan : LocalDateTime.now();
         this.xacNhanKH = true;
     }
 

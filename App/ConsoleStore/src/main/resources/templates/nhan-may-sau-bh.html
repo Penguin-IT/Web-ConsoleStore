@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -27,9 +26,9 @@
     <div class="receive-heading">
         <div>
             <p class="receive-kicker">CONSOLE STORE / BẢO HÀNH</p>
-            <h1>Nhận máy sau bảo hành</h1>
+            <h1>Giao máy sau bảo hành</h1>
             <p class="receive-intro">
-                Theo dõi quá trình giao trả thiết bị và xác nhận nhận máy của khách hàng.
+                Kiểm tra thông tin khách hàng, ghi nhận giao trả thiết bị và xác nhận khách đã nhận máy sau bảo hành.
             </p>
         </div>
 
@@ -53,7 +52,7 @@
         <a th:href="@{/bao-hanh/nhan-may(trangThai='cho-nhan')}"
            th:classappend="${trangThai == 'cho-nhan' ? ' active' : ''}">
             <span class="receive-tab-icon">📦</span>
-            Chờ khách nhận
+            Chờ giao / chờ nhận
         </a>
 
         <a th:href="@{/bao-hanh/nhan-may(trangThai='da-nhan')}"
@@ -69,8 +68,8 @@
         <div class="receive-card-heading">
             <div>
                 <h2 th:text="${trangThai == 'da-nhan'
-                    ? 'Danh sách máy đã nhận'
-                    : 'Danh sách máy chờ nhận'}">
+                    ? 'Danh sách máy khách đã nhận'
+                    : 'Danh sách máy hoàn tất chờ giao / nhận'}">
                     Danh sách máy chờ nhận
                 </h2>
                 <p>Theo dõi thông tin giao trả thiết bị sau sửa chữa.</p>
@@ -88,6 +87,7 @@
                 <tr>
                     <th>Mã phiếu</th>
                     <th>Thiết bị / Serial</th>
+                    <th>Khách hàng</th>
                     <th>Nhân viên giao</th>
                     <th>Ngày giao</th>
                     <th>Ngày khách nhận</th>
@@ -116,12 +116,23 @@
                         </span>
                     </td>
 
-                    <td th:text="${item.tenNhanVienGiao ?: '—'}">
+                    <td>
+                        <strong class="receive-product"
+                                th:text="${item.tenKhachHang ?: '—'}">
+                            —
+                        </strong>
+                        <span class="receive-serial"
+                              th:text="${item.soDienThoai ?: '—'}">
+                            —
+                        </span>
+                    </td>
+
+                    <td th:text="${item.tenNhanVienGiao ?: (item.ngayGiao != null ? 'Quản trị viên' : '—')}">
                         —
                     </td>
 
                     <td th:text="${item.ngayGiao == null
-                        ? '—'
+                        ? 'Chưa giao'
                         : #temporals.format(item.ngayGiao,'dd/MM/yyyy HH:mm')}">
                         —
                     </td>
@@ -139,8 +150,13 @@
                         </span>
 
                         <span class="receive-status receive-status-pending"
-                              th:unless="${item.xacNhanKH}">
-                            <span>●</span> Chờ nhận
+                              th:if="${!item.xacNhanKH and item.ngayGiao != null}">
+                            <span>●</span> Chờ KH xác nhận
+                        </span>
+
+                        <span class="receive-status receive-status-pending"
+                              th:if="${!item.xacNhanKH and item.ngayGiao == null}">
+                            <span>●</span> Chờ giao máy
                         </span>
                     </td>
 
@@ -153,12 +169,12 @@
                 </tr>
 
                 <tr th:if="${#lists.isEmpty(cases)}">
-                    <td colspan="7">
+                    <td colspan="8">
                         <div class="receive-empty">
                             <div class="receive-empty-icon">📦</div>
                             <strong>Chưa có dữ liệu</strong>
                             <p>
-                                Không tìm thấy phiếu nhận máy trong danh sách này.
+                                Không tìm thấy phiếu bảo hành hoàn tất trong danh sách này.
                             </p>
                         </div>
                     </td>

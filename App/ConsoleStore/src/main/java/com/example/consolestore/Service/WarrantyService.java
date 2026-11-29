@@ -19,7 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.consolestore.DTO.WarrantyDetail;
 import com.example.consolestore.DTO.WarrantyRequest;
+import com.example.consolestore.Entity.NhanMaySauBH;
 import com.example.consolestore.Entity.PhieuBaoHanh;
+import com.example.consolestore.Repository.NhanMaySauBHRepository;
 import com.example.consolestore.Repository.PhieuBaoHanhRepository;
 import com.example.consolestore.Repository.SerialMayRepository;
 import com.example.consolestore.Repository.TaiKhoanRepository;
@@ -36,15 +38,18 @@ public class WarrantyService {
     private final PhieuBaoHanhRepository cases;
     private final SerialMayRepository serials;
     private final TaiKhoanRepository accounts;
+    private final NhanMaySauBHRepository handovers;
 
     public WarrantyService(
             PhieuBaoHanhRepository cases,
             SerialMayRepository serials,
-            TaiKhoanRepository accounts
+            TaiKhoanRepository accounts,
+            NhanMaySauBHRepository handovers
     ) {
         this.cases = cases;
         this.serials = serials;
         this.accounts = accounts;
+        this.handovers = handovers;
     }
 
     @Transactional(readOnly = true)
@@ -352,6 +357,10 @@ public class WarrantyService {
 
         if (!target.equals(cases.status(id))) {
             throw bad("Chưa cập nhật được phiếu.");
+        }
+
+        if ("HOAN_TAT".equals(target) && !handovers.existsById(id)) {
+            handovers.save(new NhanMaySauBH(receipt));
         }
     }
 
