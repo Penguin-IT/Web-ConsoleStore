@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title th:text="'Hóa đơn HD' + ${detail.invoice.id} + ' - Console Store'"></title>
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pos.css}">
+    <script th:src="@{/js/store.js}" defer></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+    <script th:src="@{/js/page-transition.js(v='20261127')}"></script>
+    <link rel="stylesheet" th:href="@{/css/polish.css(v='20261127')}">
+    <script th:src="@{/js/polish.js(v='20261124')}" defer></script>
+    <script th:src="@{/js/store-fx.js(v='20261127')}" defer></script>
+
+</head>
+<body class="invoice-detail-page">
+<header th:replace="~{fragments/store :: header}"></header>
+
+<main id="main-content" class="container store-container pos-page"
+      th:with="invoice=${detail.invoice}">
+
+    <div class="d-flex gap-2 mb-3 no-print">
+        <a class="ui-btn" th:href="@{/invoices}">← Danh sách hóa đơn</a>
+        <button class="ui-btn ui-primary" type="button" onclick="window.print()">In lại hóa đơn</button>
+    </div>
+
+    <!-- Hóa đơn -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div>
+                    <p class="invoice-brand mb-0">CONSOLE STORE</p>
+                    <h1 class="h4 mb-0" th:text="|HÓA ĐƠN HD${invoice.id}|"></h1>
+                </div>
+                <div class="text-end">
+                    <p class="mb-1 text-muted small"
+                       th:text="${#temporals.format(invoice.createdAt,'dd/MM/yyyy HH:mm')}"></p>
+                    <span class="invoice-badge" th:text="${invoice.statusLabel()}"></span>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-md-6">
+                    <div class="card bg-light border-0 h-100">
+                        <div class="card-body">
+                            <h6 class="card-title fw-bold">Khách hàng</h6>
+                            <p class="mb-0"><strong th:text="${invoice.customerName}"></strong></p>
+                            <p class="mb-0 text-muted" th:text="${invoice.phone}"></p>
+                            <p class="mb-0 text-muted" th:text="${invoice.address}"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <div class="card bg-light border-0 h-100">
+                        <div class="card-body">
+                            <h6 class="card-title fw-bold">Thông tin hóa đơn</h6>
+                            <p class="mb-1">Kênh bán: <strong th:text="${invoice.channelLabel()}"></strong></p>
+                            <p class="mb-1">Nhân viên: <span th:text="${invoice.employeeName}"></span></p>
+                            <p class="mb-0">Kho trên hóa đơn: <span th:text="${invoice.warehouseName}"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h5 class="fw-bold mb-2">Sản phẩm</h5>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle ui-table invoice-lines">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Serial</th>
+                        <th>Kho</th>
+                        <th class="text-center">SL</th>
+                        <th class="text-end">Đơn giá</th>
+                        <th class="text-end">Thành tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="line : ${detail.lines}">
+                        <td>
+                            <strong th:text="${line.productName}"></strong>
+                            <div class="invoice-muted" th:text="|SP${line.productId} · ${line.condition}|"></div>
+                        </td>
+                        <td th:text="${line.serial}"></td>
+                        <td th:text="${line.warehouse}"></td>
+                        <td class="text-center" th:text="${line.quantity}"></td>
+                        <td class="invoice-money"
+                            th:text="|${#numbers.formatDecimal(line.price,0,'POINT',0,'COMMA')} đ|"></td>
+                        <td class="invoice-money"
+                            th:text="|${#numbers.formatDecimal(line.subtotal,0,'POINT',0,'COMMA')} đ|"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(detail.lines)}">
+                        <td colspan="6" class="invoice-empty">Không có chi tiết sản phẩm.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tổng -->
+            <div class="d-flex flex-column align-items-end gap-1 mb-3">
+                <div class="d-flex gap-4">
+                    <span>Tổng hóa đơn</span>
+                    <strong th:text="|${#numbers.formatDecimal(invoice.totalAmount,0,'POINT',0,'COMMA')} đ|"></strong>
+                </div>
+                <div class="d-flex gap-4">
+                    <span>Đã xác nhận thanh toán</span>
+                    <strong th:text="|${#numbers.formatDecimal(detail.paidAmount(),0,'POINT',0,'COMMA')} đ|"></strong>
+                </div>
+            </div>
+
+            <!-- Thanh toán -->
+            <h5 class="fw-bold mb-2">Thanh toán</h5>
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered align-middle ui-table">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Mã</th>
+                        <th>Phương thức</th>
+                        <th class="text-end">Số tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Ngày thanh toán</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="payment : ${detail.payments}">
+                        <td th:text="|TT${payment.id}|"></td>
+                        <td th:text="${payment.methodLabel()}"></td>
+                        <td class="invoice-money"
+                            th:text="|${#numbers.formatDecimal(payment.amount,0,'POINT',0,'COMMA')} đ|"></td>
+                        <td th:text="${payment.statusLabel()}"></td>
+                        <td th:text="${payment.paidAt == null ? '—' : #temporals.format(payment.paidAt,'dd/MM/yyyy HH:mm')}"></td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(detail.payments)}">
+                        <td colspan="5" class="invoice-empty">Chưa có bản ghi thanh toán.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${invoice.note != null and !#strings.isEmpty(invoice.note)}">
+                <h5 class="fw-bold mb-1">Ghi chú</h5>
+                <p class="text-muted" th:text="${invoice.note}"></p>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<footer th:replace="~{fragments/store :: footer}"></footer>
+</body>
+</html>
