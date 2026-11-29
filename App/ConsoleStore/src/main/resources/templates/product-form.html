@@ -52,6 +52,7 @@
         </div>
 
         <form method="post"
+              enctype="multipart/form-data"
               th:action="${productId == null}
                   ? @{/manage-products}
                   : @{/manage-products/{id}(id=${productId})}">
@@ -81,15 +82,15 @@
                            th:value="${form.price}">
                 </label>
 
-                <label class="ui-field">
-                    <span>Tên file ảnh</span>
 
-                    <input id="productImage"
-                           name="image"
-                           maxlength="255"
-                           pattern="SP[1-9][0-9]*\.jpg"
-                           placeholder="SP1.jpg"
-                           th:value="${form.image}">
+
+                <label class="ui-field">
+                    <span>Chọn ảnh mới</span>
+                    <input id="productImageFile"
+                           type="file"
+                           name="imageFile"
+                           accept="image/jpeg,image/png">
+                    <small>JPG hoặc PNG, tối đa 5 MB.</small>
                 </label>
 
                 <label class="ui-field">
@@ -164,10 +165,8 @@
                     <img id="productPreview"
                          class="pm-preview"
                          alt="Ảnh sản phẩm"
-                         th:src="@{/images/ui/product-placeholder.svg}"
-                         th:attr="
-                            data-folder=@{/images/products/},
-                            data-fallback=@{/images/ui/product-placeholder.svg}">
+                         th:src="@{${previewImage}}"
+                         th:attr="data-fallback=@{/images/ui/product-placeholder.svg}">
                 </div>
             </div>
 
@@ -188,15 +187,28 @@
 
 <script>
     (() => {
-        const input = document.getElementById('productImage');
         const preview = document.getElementById('productPreview');
+        const savedImageUrl = preview.src;
+
+        const fileInput = document.getElementById('productImageFile');
+        let previewUrl = null;
 
         function updatePreview() {
-            const filename = input.value.trim();
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
 
-            preview.src = /^SP[1-9][0-9]*\.jpg$/.test(filename)
-                ? preview.dataset.folder + encodeURIComponent(filename)
-                : preview.dataset.fallback;
+            const file = fileInput.files[0];
+            const tooLarge = file && file.size > 5 * 1024 * 1024;
+            fileInput.setCustomValidity(tooLarge ? 'Ảnh tối đa 5 MB.' : '');
+
+            if (file && !tooLarge) {
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+            } else {
+                preview.src = savedImageUrl;
+            }
         }
 
         preview.addEventListener('error', () => {
@@ -210,9 +222,7 @@
             }
         });
 
-        input.addEventListener('input', updatePreview);
-
-        updatePreview();
+        fileInput.addEventListener('change', updatePreview);
     })();
 </script>
 </body>
