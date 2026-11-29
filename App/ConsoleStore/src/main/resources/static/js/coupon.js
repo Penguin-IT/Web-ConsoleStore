@@ -24,6 +24,21 @@
 
         var code = btn.getAttribute('data-code');
         var label = btn.querySelector('em');
+
+        function done() {
+            if (!label) return;
+            var old = label.textContent;
+            label.textContent = 'Đã chép!';
+            btn.classList.add('is-copied');
+            setTimeout(function () {
+                label.textContent = old;
+                btn.classList.remove('is-copied');
+            }, 1500);
+        }
+        copyText(code).then(done).catch(function () {
+            window.prompt('Sao chép mã:', code);
+        });
+    });
         var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var MONEY_KEYS = { payable: true, saved: true };
         var lastKey = null;
@@ -129,20 +144,8 @@
                     }
                 });
         }
-        function done() {
-            if (!label) return;
-            var old = label.textContent;
-            label.textContent = 'Đã chép!';
-            btn.classList.add('is-copied');
-            setTimeout(function () {
-                label.textContent = old;
-                btn.classList.remove('is-copied');
-            }, 1500);
-        }
-        copyText(code).then(done).catch(function () {
-            window.prompt('Sao chép mã:', code);
-        });
-    });
+
+
 
     // ===== Trang thanh toán: áp mã, tính lại ship =====
     var form = document.querySelector('[data-checkout-form]');

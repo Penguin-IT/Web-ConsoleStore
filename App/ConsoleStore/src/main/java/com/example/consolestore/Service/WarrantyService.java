@@ -340,9 +340,7 @@ public class WarrantyService {
         }
 
         String prefix = tagPrefix(receipt.getNotes());
-        if (prefix.isEmpty()) {
-            throw bad("Dữ liệu phiếu bị lỗi. Liên hệ quản trị.");
-        }
+
         cases.updateCase(
                 id,
                 receipt.getStatus(),
