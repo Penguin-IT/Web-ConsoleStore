@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Nhận máy sau bảo hành | Console Store</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pos.css}">
+    <link rel="stylesheet" th:href="@{/css/nhan-may-sau-bh.css}">
+
+    <script th:src="@{/js/store.js}" defer></script>
+    <script th:src="@{/js/page-transition.js(v='20261127')}"></script>
+    <script th:src="@{/js/polish.js(v='20261124')}" defer></script>
+    <script th:src="@{/js/store-fx.js(v='20261127')}" defer></script>
+</head>
+
+<body>
+<header th:replace="~{fragments/store :: header}"></header>
+
+<main id="main-content"
+      class="container store-container pos-page receive-page">
+
+    <div class="receive-heading">
+        <div>
+            <p class="receive-kicker">CONSOLE STORE / BẢO HÀNH</p>
+            <h1>Giao máy sau bảo hành</h1>
+            <p class="receive-intro">
+                Kiểm tra thông tin khách hàng, ghi nhận giao trả thiết bị và xác nhận khách đã nhận máy sau bảo hành.
+            </p>
+        </div>
+
+        <a class="ui-btn" th:href="@{/warranties}">
+            ← Quản lý bảo hành
+        </a>
+    </div>
+
+    <p class="receive-alert receive-alert-error"
+       th:if="${error != null}"
+       th:text="${error}"
+       role="alert"></p>
+
+    <div class="receive-alert receive-alert-success"
+         th:if="${success != null}"
+         th:text="${success}"
+         role="status"></div>
+
+    <!-- Bộ lọc trạng thái -->
+    <div class="receive-tabs">
+        <a th:href="@{/bao-hanh/nhan-may(trangThai='cho-nhan')}"
+           th:classappend="${trangThai == 'cho-nhan' ? ' active' : ''}">
+            <span class="receive-tab-icon">📦</span>
+            Chờ giao / chờ nhận
+        </a>
+
+        <a th:href="@{/bao-hanh/nhan-may(trangThai='da-nhan')}"
+           th:classappend="${trangThai == 'da-nhan' ? ' active' : ''}">
+            <span class="receive-tab-icon">✓</span>
+            Đã nhận máy
+        </a>
+    </div>
+
+    <!-- Danh sách -->
+    <section class="receive-card">
+
+        <div class="receive-card-heading">
+            <div>
+                <h2 th:text="${trangThai == 'da-nhan'
+                    ? 'Danh sách máy khách đã nhận'
+                    : 'Danh sách máy hoàn tất chờ giao / nhận'}">
+                    Danh sách máy chờ nhận
+                </h2>
+                <p>Theo dõi thông tin giao trả thiết bị sau sửa chữa.</p>
+            </div>
+
+            <span class="receive-count"
+                  th:text="${#lists.size(cases)} + ' phiếu'">
+                0 phiếu
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table receive-table align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Thiết bị / Serial</th>
+                    <th>Khách hàng</th>
+                    <th>Nhân viên giao</th>
+                    <th>Ngày giao</th>
+                    <th>Ngày khách nhận</th>
+                    <th>Trạng thái</th>
+                    <th></th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="item : ${cases}">
+                    <td>
+                        <strong class="receive-code"
+                                th:text="${'BH' + item.maBH}">
+                            BH001
+                        </strong>
+                    </td>
+
+                    <td>
+                        <strong class="receive-product"
+                                th:text="${item.tenSanPham}">
+                            Console
+                        </strong>
+                        <span class="receive-serial"
+                              th:text="${item.serial}">
+                            SERIAL
+                        </span>
+                    </td>
+
+                    <td>
+                        <strong class="receive-product"
+                                th:text="${item.tenKhachHang ?: '—'}">
+                            —
+                        </strong>
+                        <span class="receive-serial"
+                              th:text="${item.soDienThoai ?: '—'}">
+                            —
+                        </span>
+                    </td>
+
+                    <td th:text="${item.tenNhanVienGiao ?: (item.ngayGiao != null ? 'Quản trị viên' : '—')}">
+                        —
+                    </td>
+
+                    <td th:text="${item.ngayGiao == null
+                        ? 'Chưa giao'
+                        : #temporals.format(item.ngayGiao,'dd/MM/yyyy HH:mm')}">
+                        —
+                    </td>
+
+                    <td th:text="${item.ngayKhNhan == null
+                        ? '—'
+                        : #temporals.format(item.ngayKhNhan,'dd/MM/yyyy HH:mm')}">
+                        —
+                    </td>
+
+                    <td>
+                        <span class="receive-status receive-status-done"
+                              th:if="${item.xacNhanKH}">
+                            <span>✓</span> Đã nhận
+                        </span>
+
+                        <span class="receive-status receive-status-pending"
+                              th:if="${!item.xacNhanKH and item.ngayGiao != null}">
+                            <span>●</span> Chờ KH xác nhận
+                        </span>
+
+                        <span class="receive-status receive-status-pending"
+                              th:if="${!item.xacNhanKH and item.ngayGiao == null}">
+                            <span>●</span> Chờ giao máy
+                        </span>
+                    </td>
+
+                    <td>
+                        <a class="receive-detail-btn"
+                           th:href="@{/bao-hanh/nhan-may/{id}(id=${item.maBH})}">
+                            Chi tiết →
+                        </a>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(cases)}">
+                    <td colspan="8">
+                        <div class="receive-empty">
+                            <div class="receive-empty-icon">📦</div>
+                            <strong>Chưa có dữ liệu</strong>
+                            <p>
+                                Không tìm thấy phiếu bảo hành hoàn tất trong danh sách này.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="receive-footer">
+            <span th:text="${#lists.size(cases)} + ' phiếu bảo hành'">
+                0 phiếu bảo hành
+            </span>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/store :: footer}"></footer>
+</body>
+</html>

@@ -27,7 +27,10 @@
 
     <div class="ui-page-heading">
         <h1>Bảo hành</h1>
-        <a class="ui-btn ui-primary" th:href="@{/warranties/new}">＋ Tiếp nhận máy</a>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="ui-btn" th:href="@{/bao-hanh/nhan-may}">📦 Giao máy sau BH</a>
+            <a class="ui-btn ui-primary" th:href="@{/warranties/new}">＋ Tiếp nhận máy</a>
+        </div>
     </div>
 
     <p class="ui-alert validation-summary" role="alert" th:if="${error != null}" th:text="${error}"></p>
@@ -101,7 +104,11 @@
                         </td>
                         <td th:text="${statusLabels[item.status]}"></td>
                         <td>
-                            <a class="ui-btn" th:href="@{/warranties/{id}(id=${item.id})}">Chi tiết</a>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a class="ui-btn" th:href="@{/warranties/{id}(id=${item.id})}">Chi tiết</a>
+                                <a class="ui-btn ui-primary" th:if="${item.status == 'HOAN_TAT'}"
+                                   th:href="@{/bao-hanh/nhan-may/{id}(id=${item.id})}">Giao máy</a>
+                            </div>
                         </td>
                     </tr>
                     <tr th:if="${cases.empty}">

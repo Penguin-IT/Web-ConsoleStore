@@ -38,6 +38,7 @@ public class SecurityConfig {
             "online-orders",
             "trade-ins",
             "warranties",
+            "warranty-handover",
             "inventory",
             "invoices"
     );
@@ -58,6 +59,7 @@ public class SecurityConfig {
     // Nhân viên bảo hành
     private static final List<String> WARRANTY_PAGES = List.of(
             "warranties",
+            "warranty-handover",
             "trade-ins"
     );
 
@@ -229,6 +231,8 @@ public class SecurityConfig {
                 .requestMatchers(
                         "/warranties",
                         "/warranties/**",
+                        "/bao-hanh/nhan-may",
+                        "/bao-hanh/nhan-may/**",
                         "/trade-ins",
                         "/trade-ins/**"
                 ).hasAnyRole(

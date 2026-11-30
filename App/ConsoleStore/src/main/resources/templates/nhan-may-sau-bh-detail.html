@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Chi tiết giao nhận máy | Console Store</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/home.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pos.css}">
+    <link rel="stylesheet" th:href="@{/css/nhan-may-sau-bh.css}">
+
+    <script th:src="@{/js/store.js}" defer></script>
+    <script th:src="@{/js/page-transition.js(v='20261127')}"></script>
+    <script th:src="@{/js/polish.js(v='20261124')}" defer></script>
+    <script th:src="@{/js/store-fx.js(v='20261127')}" defer></script>
+</head>
+
+<body>
+<header th:replace="~{fragments/store :: header}"></header>
+
+<main id="main-content"
+      class="container store-container pos-page receive-page">
+
+    <div class="receive-heading">
+        <div>
+            <p class="receive-kicker">CONSOLE STORE / BẢO HÀNH</p>
+            <h1>Chi tiết giao nhận máy</h1>
+            <p class="receive-intro">
+                Kiểm tra thông tin khách hàng, thiết bị và xác nhận giao trả sau khi hoàn tất bảo hành.
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="ui-btn" th:href="@{/warranties/{id}(id=${detail.receipt.id})}">
+                Phiếu bảo hành
+            </a>
+            <a class="ui-btn" th:href="@{/bao-hanh/nhan-may}">
+                ← Danh sách giao nhận máy
+            </a>
+        </div>
+    </div>
+
+    <p class="receive-alert receive-alert-error"
+       th:if="${error != null}"
+       th:text="${error}"
+       role="alert"></p>
+
+    <div class="receive-alert receive-alert-success"
+         th:if="${success != null}"
+         th:text="${success}"
+         role="status"></div>
+
+    <div th:with="receipt=${detail.receipt}, nhanMay=${detail.nhanMay}, lookup=${detail.lookup}">
+
+        <!-- Thông tin phiếu -->
+        <section class="receive-card mb-3">
+            <div class="receive-card-heading">
+                <div>
+                    <span class="receive-kicker">THÔNG TIN PHIẾU &amp; KHÁCH HÀNG</span>
+                    <h2 th:text="${'Phiếu bảo hành BH' + receipt.id}">
+                        Phiếu bảo hành
+                    </h2>
+                </div>
+
+                <span class="receive-status receive-status-done"
+                      th:if="${nhanMay.xacNhanKH}">
+                    ✓ Khách đã nhận máy
+                </span>
+
+                <span class="receive-status receive-status-pending"
+                      th:if="${!nhanMay.xacNhanKH and nhanMay.ngayGiao != null}">
+                    ● Đã giao - Chờ khách xác nhận
+                </span>
+
+                <span class="receive-status receive-status-pending"
+                      th:if="${!nhanMay.xacNhanKH and nhanMay.ngayGiao == null}">
+                    ● Chờ giao máy
+                </span>
+            </div>
+
+            <div class="row g-4 p-3">
+                <div class="col-12 col-md-6">
+                    <dl class="receive-details">
+                        <div>
+                            <dt>Mã phiếu bảo hành</dt>
+                            <dd th:text="${'BH' + receipt.id}">BH001</dd>
+                        </div>
+
+                        <div>
+                            <dt>Thiết bị</dt>
+                            <dd th:text="${lookup != null ? lookup.productName : '—'}">—</dd>
+                        </div>
+
+                        <div>
+                            <dt>Số serial</dt>
+                            <dd th:text="${lookup != null ? lookup.number : '—'}">—</dd>
+                        </div>
+
+                        <div>
+                            <dt>Khách hàng</dt>
+                            <dd th:text="${lookup != null and lookup.customerName != null ? lookup.customerName : '—'}">—</dd>
+                        </div>
+
+                        <div>
+                            <dt>Số điện thoại</dt>
+                            <dd th:text="${lookup != null and lookup.phone != null ? lookup.phone : '—'}">—</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <dl class="receive-details">
+                        <div>
+                            <dt>Ngày tiếp nhận</dt>
+                            <dd th:text="${receipt.receivedAt == null
+                                ? '—'
+                                : #temporals.format(receipt.receivedAt,'dd/MM/yyyy HH:mm')}">
+                                —
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Ngày hẹn trả</dt>
+                            <dd th:text="${receipt.dueAt == null
+                                ? '—'
+                                : #temporals.format(receipt.dueAt,'dd/MM/yyyy HH:mm')}">
+                                —
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Trạng thái bảo hành</dt>
+                            <dd th:text="${receipt.status}">HOAN_TAT</dd>
+                        </div>
+
+                        <div>
+                            <dt>Chi phí bảo hành</dt>
+                            <dd class="receive-cost"
+                                th:text="${receipt.cost == null
+                                    ? '0 đ'
+                                    : #numbers.formatDecimal(receipt.cost,0,'COMMA',0,'POINT') + ' đ'}">
+                                0 đ
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Mô tả lỗi</dt>
+                            <dd th:text="${receipt.description ?: '—'}">—</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        <!-- Thông tin giao nhận -->
+        <section class="receive-card mb-3">
+            <div class="receive-card-heading">
+                <div>
+                    <h2>Thông tin giao nhận thiết bị</h2>
+                    <p>Đối chiếu đúng thông tin khách hàng và thiết bị trước khi giao và xác nhận.</p>
+                </div>
+                <span class="receive-section-icon">📦</span>
+            </div>
+
+            <div class="p-3">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <div class="receive-info-box">
+                            <span class="receive-info-label">Nhân viên / quản trị giao máy</span>
+                            <strong th:text="${detail.staffName ?: '—'}">
+                                —
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="receive-info-box">
+                            <span class="receive-info-label">Ngày giao máy</span>
+                            <strong th:text="${nhanMay.ngayGiao == null
+                                ? 'Chưa giao'
+                                : #temporals.format(nhanMay.ngayGiao,'dd/MM/yyyy HH:mm')}">
+                                —
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="receive-info-box">
+                            <span class="receive-info-label">Ngày khách nhận máy</span>
+                            <strong th:text="${nhanMay.ngayKhNhan == null
+                                ? 'Chưa xác nhận'
+                                : #temporals.format(nhanMay.ngayKhNhan,'dd/MM/yyyy HH:mm')}">
+                                —
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <div class="receive-info-box">
+                            <span class="receive-info-label">Xác nhận của khách hàng</span>
+
+                            <strong class="text-success"
+                                    th:if="${nhanMay.xacNhanKH}">
+                                ✓ Đã xác nhận
+                            </strong>
+
+                            <strong class="text-warning"
+                                    th:unless="${nhanMay.xacNhanKH}">
+                                Đang chờ xác nhận
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thao tác -->
+                <div class="receive-actions mt-4"
+                     th:if="${!nhanMay.xacNhanKH}">
+
+                    <!-- Chưa giao máy: đối chiếu thông tin và xác nhận giao -->
+                    <form method="post"
+                          class="w-100"
+                          th:if="${nhanMay.ngayGiao == null}"
+                          th:action="@{/bao-hanh/nhan-may/{id}/giao(id=${receipt.id})}"
+                          data-confirm-message="Xác nhận GIAO MÁY cho khách vào lúc {time}?&#10;Sau khi ghi nhận sẽ không thể sửa thời điểm giao.">
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold" for="soSerial">
+                                    Đối chiếu số serial thiết bị <b class="required-mark">*</b>
+                                </label>
+                                <input id="soSerial"
+                                       name="soSerial"
+                                       type="text"
+                                       class="form-control form-control-sm"
+                                       required
+                                       placeholder="Nhập lại số serial của máy">
+                            </div>
+
+                            <div class="col-12 col-md-6"
+                                 th:if="${lookup != null and lookup.phone != null and !#strings.isEmpty(lookup.phone)}">
+                                <label class="form-label fw-semibold" for="soDienThoai">
+                                    Đối chiếu SĐT khách hàng <b class="required-mark">*</b>
+                                </label>
+                                <input id="soDienThoai"
+                                       name="soDienThoai"
+                                       type="text"
+                                       class="form-control form-control-sm"
+                                       required
+                                       placeholder="Nhập số điện thoại khách hàng">
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold" for="ngayGiao">
+                                    Thời điểm giao máy <b class="required-mark">*</b>
+                                </label>
+                                <input id="ngayGiao"
+                                       name="ngayGiao"
+                                       type="datetime-local"
+                                       step="60"
+                                       class="form-control form-control-sm"
+                                       required
+                                       th:value="${nowInput}"
+                                       th:min="${minGiaoInput}">
+                                <small class="text-muted">
+                                    Mặc định là hiện tại. Chọn ngày khác nếu nhập bù (không trước ngày tiếp nhận, không ở tương lai).
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="xacNhanThongTin"
+                                   name="xacNhanThongTin"
+                                   value="true"
+                                   required>
+                            <label class="form-check-label fw-semibold" for="xacNhanThongTin">
+                                Tôi xác nhận đã kiểm tra đúng thông tin khách hàng, thiết bị và đồng ý giao máy.
+                            </label>
+                        </div>
+
+                        <button type="submit" class="ui-btn ui-primary">
+                            📦 Xác nhận đúng thông tin &amp; Giao máy
+                        </button>
+                    </form>
+
+                    <!-- Đã giao, chờ khách xác nhận -->
+                    <form method="post"
+                          class="w-100"
+                          th:if="${nhanMay.ngayGiao != null}"
+                          th:action="@{/bao-hanh/nhan-may/{id}/xac-nhan(id=${receipt.id})}"
+                          data-confirm-message="Xác nhận KHÁCH ĐÃ NHẬN MÁY vào lúc {time}?&#10;Sau khi xác nhận sẽ không thể sửa hoặc hủy.">
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold" for="ngayKhNhan">
+                                    Thời điểm khách nhận máy <b class="required-mark">*</b>
+                                </label>
+                                <input id="ngayKhNhan"
+                                       name="ngayKhNhan"
+                                       type="datetime-local"
+                                       step="60"
+                                       class="form-control form-control-sm"
+                                       required
+                                       th:value="${nowInput}"
+                                       th:min="${minNhanInput}">
+                                <small class="text-muted">
+                                    Mặc định là hiện tại. Chọn ngày khác nếu nhập bù (không trước ngày giao, không ở tương lai).
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="xacNhanNhan"
+                                   name="xacNhanNhan"
+                                   value="true"
+                                   required>
+                            <label class="form-check-label fw-semibold" for="xacNhanNhan">
+                                Tôi xác nhận khách hàng đã kiểm tra và nhận lại máy.
+                            </label>
+                        </div>
+
+                        <button type="submit" class="ui-btn ui-primary">
+                            ✓ Xác nhận khách đã nhận máy
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Đã hoàn tất -->
+                <div class="receive-completed mt-3"
+                     th:if="${nhanMay.xacNhanKH}">
+                    <span>✓</span>
+                    Khách hàng đã hoàn tất xác nhận nhận máy.
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<footer th:replace="~{fragments/store :: footer}"></footer>
+
+<script>
+    // Hộp thoại xác nhận trước khi giao / xác nhận nhận máy để tránh bấm nhầm
+    document.querySelectorAll('form[data-confirm-message]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            var input = form.querySelector('input[type="datetime-local"]');
+            var when = '—';
+            if (input && input.value) {
+                when = new Date(input.value).toLocaleString('vi-VN', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            }
+            var message = form.dataset.confirmMessage.replace('{time}', when);
+            if (!window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+</body>
+</html>
