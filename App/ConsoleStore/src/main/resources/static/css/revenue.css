@@ -268,3 +268,21 @@
         justify-content: center;
     }
 }
+.revenue-canvas-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 18px;
+}
+
+.revenue-canvas-box {
+    position: relative;
+    height: 340px;
+    min-width: 0;
+}
+
+@media (max-width: 850px) {
+    .revenue-canvas-grid {
+        grid-template-columns: 1fr;
+    }
+}

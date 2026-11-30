@@ -170,7 +170,19 @@
                 </small>
             </article>
         </section>
+        <section class="ui-panel revenue-section"
+                 th:if="${report.invoiceCount() > 0}">
+            <h2>Biểu đồ doanh thu</h2>
 
+            <div class="revenue-canvas-grid">
+                <div class="revenue-canvas-box">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+                <div class="revenue-canvas-box">
+                    <canvas id="channelChart"></canvas>
+                </div>
+            </div>
+        </section>
         <section class="ui-panel revenue-section">
             <div class="revenue-chart-heading">
                 <h2>Doanh thu theo kênh</h2>
@@ -323,6 +335,93 @@
                 </table>
             </div>
         </section>
+    </th:block>
+    <th:block th:if="${report != null and report.invoiceCount() > 0}">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+        <script th:inline="javascript">
+            (function () {
+                const labels  = /*[[${report.rows.![label]}]]*/ [];
+                const counter = /*[[${report.rows.![counterRevenue]}]]*/ [];
+                const online  = /*[[${report.rows.![onlineRevenue]}]]*/ [];
+
+                const counterTotal = /*[[${report.counterRevenue}]]*/ 0;
+                const onlineTotal  = /*[[${report.onlineRevenue}]]*/ 0;
+
+                const PURPLE = '#7651b7';
+                const BLUE   = '#247799';
+
+                const vnd = n => Number(n).toLocaleString('vi-VN') + ' đ';
+
+                const short = n => {
+                    if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.0', '') + ' tỷ';
+                    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + ' tr';
+                    if (n >= 1e3) return (n / 1e3) + 'k';
+                    return n;
+                };
+
+                // Cột chồng: quầy + online
+                new Chart(document.getElementById('revenueChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: 'Tại quầy', data: counter,
+                                backgroundColor: PURPLE, stack: 'rev', borderRadius: 4 },
+                            { label: 'Online', data: online,
+                                backgroundColor: BLUE, stack: 'rev', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { stacked: true, grid: { display: false },
+                                ticks: { maxRotation: 0, autoSkip: true } },
+                            y: { stacked: true, beginAtZero: true,
+                                ticks: { callback: short } }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => ctx.dataset.label + ': ' + vnd(ctx.parsed.y),
+                                    footer: items => 'Tổng: ' +
+                                        vnd(items.reduce((s, i) => s + i.parsed.y, 0))
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Tròn: tỷ trọng 2 kênh
+                new Chart(document.getElementById('channelChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Tại quầy', 'Online'],
+                        datasets: [{
+                            data: [counterTotal, onlineTotal],
+                            backgroundColor: [PURPLE, BLUE],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => ctx.label + ': ' + vnd(ctx.parsed)
+                                }
+                            }
+                        }
+                    }
+                });
+            })();
+        </script>
     </th:block>
 </main>
 

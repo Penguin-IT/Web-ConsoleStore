@@ -25,6 +25,143 @@
             font-weight: 750;
             margin: 24px 0;
         }
+        .purchase-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .purchase-main {
+            min-width: 0;
+        }
+
+        .purchase-mini {
+            position: sticky;
+            top: 96px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: calc(100vh - 120px);
+        }
+
+        .purchase-mini-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .purchase-mini-head h2 {
+            margin: 0;
+        }
+
+        .purchase-mini-badge {
+            min-width: 28px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #eee8fa;
+            color: #554176;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .purchase-mini-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .mini-item {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 4px 10px;
+            padding: 12px;
+            border: 1px solid #e5dfee;
+            border-radius: 12px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .mini-item:hover {
+            border-color: #7651b7;
+        }
+
+        .mini-item--empty {
+            border-style: dashed;
+            color: #6d6479;
+        }
+
+        .mini-item strong {
+            overflow-wrap: anywhere;
+            font-size: 14px;
+        }
+
+        .mini-item small {
+            color: #6d6479;
+        }
+
+        .mini-item .mini-sum {
+            grid-column: 1 / -1;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mini-item .mini-warn {
+            color: #9b3048;
+        }
+
+        .mini-remove {
+            border: 0;
+            background: transparent;
+            color: #9b3048;
+            font-size: 16px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .mini-remove:disabled {
+            opacity: .3;
+            cursor: not-allowed;
+        }
+
+        .purchase-mini-total {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e5dfee;
+        }
+
+        .purchase-mini-total strong {
+            font-size: 20px;
+        }
+
+        .pos-line--flash {
+            animation: purchaseFlash 1.2s ease;
+        }
+
+        @keyframes purchaseFlash {
+            0%, 60% { box-shadow: 0 0 0 3px rgba(118, 81, 183, .45); }
+            100%    { box-shadow: 0 0 0 0 rgba(118, 81, 183, 0); }
+        }
+
+        @media (max-width: 960px) {
+            .purchase-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .purchase-mini {
+                position: static;
+                max-height: none;
+            }
+        }
 
         @media (max-width: 600px) {
             .purchase-grid {
@@ -69,7 +206,8 @@
         <input type="hidden"
                name="token"
                th:value="${form.token}">
-
+        <div class="purchase-layout">
+            <div class="purchase-main">
         <section class="ui-panel">
             <div class="ui-form">
                 <label class="ui-field">
@@ -216,6 +354,31 @@
                 </button>
             </div>
         </section>
+            </div><!-- /purchase-main -->
+
+            <aside class="ui-panel purchase-mini" aria-label="Giỏ nhập hàng">
+                <div class="purchase-mini-head">
+                    <h2>Giỏ nhập hàng</h2>
+                    <span id="mini-count" class="purchase-mini-badge">0</span>
+                </div>
+
+                <ul id="purchase-mini-list" class="purchase-mini-list"></ul>
+
+                <div class="purchase-mini-total">
+                    <span>Tổng nhập</span>
+                    <strong id="mini-total">0 ₫</strong>
+                </div>
+
+                <button class="ui-btn ui-primary"
+                        type="submit"
+                        style="width:100%"
+                        th:disabled="${#lists.isEmpty(options.suppliers)
+                or #lists.isEmpty(options.warehouses)
+                or #lists.isEmpty(options.products)}">
+                    Lưu phiếu nhập
+                </button>
+            </aside>
+        </div>
     </form>
 </main>
 
@@ -225,7 +388,89 @@
     (() => {
         const list = document.getElementById('purchase-lines');
         const add = document.getElementById('add-purchase-line');
+        const miniList  = document.getElementById('purchase-mini-list');
+        const miniTotal = document.getElementById('mini-total');
+        const miniCount = document.getElementById('mini-count');
+        const money     = new Intl.NumberFormat('vi-VN');
 
+        function renderMini() {
+            miniList.replaceChildren();
+            let units = 0;
+
+            [...list.children].forEach((row, index) => {
+                const select  = row.querySelector('[data-key="productId"]');
+                const qtyText = row.querySelector('[data-key="quantity"]').value;
+                const priceText = row.querySelector('[data-key="price"]').value;
+                const serials = row.querySelector('[data-key="serials"]');
+                const option  = select.selectedOptions[0];
+                const chosen  = select.value !== '';
+                const machine = option?.dataset.machine === 'true';
+
+                const item = document.createElement('li');
+                item.className = 'mini-item' + (chosen ? '' : ' mini-item--empty');
+
+                const name = document.createElement('strong');
+                name.textContent = chosen
+                    ? option.textContent.trim()
+                    : 'Dòng ' + (index + 1) + ': chưa chọn sản phẩm';
+
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'mini-remove';
+                remove.textContent = '✕';
+                remove.title = 'Xóa dòng này';
+                remove.disabled = list.children.length === 1;
+                remove.addEventListener('click', event => {
+                    event.stopPropagation();
+                    row.querySelector('[data-remove]').click();
+                });
+
+                item.append(name, remove);
+
+                const validNumbers = /^[0-9]{1,10}$/.test(qtyText)
+                    && /^[0-9]{1,18}$/.test(priceText);
+
+                if (chosen && validNumbers) {
+                    units += Number(qtyText);
+
+                    const detail = document.createElement('small');
+                    detail.textContent = qtyText + ' × ' + money.format(BigInt(priceText)) + ' ₫';
+
+                    const sum = document.createElement('span');
+                    sum.className = 'mini-sum';
+                    sum.textContent = money.format(BigInt(qtyText) * BigInt(priceText)) + ' ₫';
+
+                    item.append(detail, sum);
+                }
+
+                if (chosen && machine) {
+                    const count = serials.value
+                        .split(/\r\n|\r|\n/)
+                        .filter(line => line.trim()).length;
+
+                    const serial = document.createElement('small');
+                    serial.textContent = 'Serial: ' + count + ' / ' + (qtyText || 0);
+
+                    if (count !== Number(qtyText)) {
+                        serial.classList.add('mini-warn');
+                    }
+
+                    serial.style.gridColumn = '1 / -1';
+                    item.append(serial);
+                }
+
+                item.addEventListener('click', () => {
+                    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    row.classList.remove('pos-line--flash');
+                    void row.offsetWidth;
+                    row.classList.add('pos-line--flash');
+                });
+
+                miniList.append(item);
+            });
+
+            miniCount.textContent = units;
+        }
         function total() {
             let amount = 0n;
             let valid = true;
@@ -248,12 +493,14 @@
                 amount += BigInt(quantity) * BigInt(price);
             }
 
-            document.getElementById('purchase-total').textContent =
-                valid
-                    ? new Intl.NumberFormat('vi-VN').format(amount) + ' ₫'
-                    : '—';
-        }
+            const text = valid
+                ? new Intl.NumberFormat('vi-VN').format(amount) + ' ₫'
+                : '—';
 
+            document.getElementById('purchase-total').textContent = text;
+            miniTotal.textContent = text;
+            renderMini();
+        }
         function reindex() {
             [...list.children].forEach((row, index) => {
                 row.querySelector('[data-number]').textContent =
